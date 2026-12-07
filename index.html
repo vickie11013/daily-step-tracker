@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每日步步</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f6ef;color:#182a22;font:1rem/1.55 system-ui,sans-serif}main{max-width:38rem;margin:auto;padding:2.5rem 1rem}h1{font-size:clamp(2.5rem,9vw,4rem);letter-spacing:-.05em;margin:0}h2{margin:0 0 .8rem}p{margin:.4rem 0}section{background:white;border:1px solid #dce5d9;border-radius:1.4rem;padding:1.3rem;margin-top:1rem}.today{background:#caf49b}strong{font-size:2rem}label{display:block;font-weight:650}input,button{font:inherit;border-radius:.7rem;padding:.55rem .8rem;border:1px solid #66776a}input{width:100%;margin:.25rem 0 .5rem}button{background:#203d2d;color:white;cursor:pointer}button:disabled{opacity:.65;cursor:default}progress{width:100%;accent-color:#245b36}.row{display:flex;gap:.8rem}.row>*{flex:1;min-width:0}table{width:100%;text-align:left;border-collapse:collapse}td,th{padding:.4rem;border-bottom:1px solid #dce5d9}footer{margin-top:1rem;color:#40574a}small{font-size:.9rem}
+</style>
+<main>
+<header><h1>每日步步</h1><p>記下今天走了多少步，達標後簽到。</p></header>
+<section class="today">
+<h2 id="date">今日步數</h2>
+<strong id="total">0</strong> 步
+<progress id="bar" aria-label="步數達成率" max="6000" value="0"></progress>
+<p id="remaining"></p>
+<form id="record">
+<div class="row"><label>今日步數<input id="steps" type="number" inputmode="numeric" min="0" max="200000" required></label><label>每日目標<input id="goal" type="number" inputmode="numeric" min="1" max="200000" required></label></div>
+<button>儲存步數與目標</button>
+</form>
+</section>
+<section>
+<h2>連續簽到 <span id="streak">0</span> 天</h2>
+<button id="check" type="button">今日簽到</button>
+<p id="status" role="status"></p>
+</section>
+<section><h2>最近七天</h2><table><thead><tr><th scope="col">日期</th><th scope="col">步數</th><th scope="col">簽到</th></tr></thead><tbody id="history"></tbody></table></section>
+<footer><small>步數由你手動輸入。紀錄只存於目前的瀏覽器。</small></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const storageKey = 'daily-step-streak-v1';
+let data = {goal: 6000, days: {}};
+try { data = JSON.parse(localStorage.getItem(storageKey)) ?? data; } catch {}
+const localDate = (offset = 0) => {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + offset);
+  return d;
+};
+const key = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-');
+const formatDate = d => new Intl.DateTimeFormat('zh-TW', {month:'numeric', day:'numeric', weekday:'short'}).format(d);
+const number = n => n.toLocaleString('zh-TW');
+let shown;
+function save(message) {
+  try { localStorage.setItem(storageKey, JSON.stringify(data)); $('status').textContent = message; }
+  catch { $('status').textContent = '瀏覽器無法保存紀錄，本次輸入只會保留到關閉頁面。'; }
+  render(true);
+}
+function render(updateInputs = false) {
+  const today = localDate();
+  const current = key(today);
+  const entry = data.days[current];
+  const steps = entry?.steps ?? 0;
+  if (updateInputs || shown !== current) {
+    $('steps').value = entry?.steps ?? '';
+    $('goal').value = data.goal;
+  }
+  shown = current;
+  $('date').textContent = '今日步數 · ' + formatDate(today);
+  $('total').textContent = number(steps);
+  $('bar').max = data.goal;
+  $('bar').value = Math.min(steps, data.goal);
+  $('remaining').textContent = steps >= data.goal ? '今日目標已達成' : '距離目標還有 ' + number(data.goal - steps) + ' 步';
+  $('check').disabled = Boolean(entry?.checked || steps < data.goal);
+  $('check').textContent = entry?.checked ? '今日已簽到 ✓' : '今日簽到';
+  let offset = entry?.checked ? 0 : -1;
+  let streak = 0;
+  while (data.days[key(localDate(offset))]?.checked) { streak++; offset--; }
+  $('streak').textContent = streak;
+  $('history').replaceChildren(...Array.from({length:7}, (_, i) => {
+    const d = localDate(-i), item = data.days[key(d)];
+    const tr = document.createElement('tr');
+    for (const value of [formatDate(d), item ? number(item.steps) : '—', item?.checked ? '已簽到' : '—']) tr.insertCell().textContent = value;
+    return tr;
+  }));
+}
+$('record').addEventListener('submit', e => {
+  e.preventDefault();
+  const today = key(localDate());
+  if (shown !== today) { render(true); $('status').textContent = '已跨日，請輸入今天的步數。'; return; }
+  data.goal = $('goal').valueAsNumber;
+  data.days[today] = {steps:$('steps').valueAsNumber, checked:data.days[today]?.checked ?? false};
+  save('已儲存');
+});
+$('check').addEventListener('click', () => {
+  const entry = data.days[key(localDate())];
+  if (!entry || entry.checked || entry.steps < data.goal) { render(); return; }
+  entry.checked = true;
+  save('今天已完成簽到');
+});
+render(true);
+setInterval(() => { if (shown !== key(localDate())) render(true); }, 15000);
+</script>
+</html>
