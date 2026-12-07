@@ -1,10 +1,12 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f3fc">
-<title>每日步步</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily Steps">
+<title>Daily Steps</title>
 <style>
   :root {
     color-scheme: light;
@@ -51,45 +53,45 @@
 </head>
 <body>
 <main>
-  <header><h1>每日步步</h1><span class="muted">v2.0</span></header>
+  <header><h1>Daily Steps</h1><span class="muted">v2.1</span></header>
   <section class="today" aria-labelledby="date">
-    <h2 id="date">今日步數</h2>
-    <div class="ring" id="progress" role="progressbar" aria-label="步數達成率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <h2 id="date">Today’s Steps</h2>
+    <div class="ring" id="progress" role="progressbar" aria-label="Daily step goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <circle cx="60" cy="60" r="53"/>
         <circle class="fill" id="arc" cx="60" cy="60" r="53" pathLength="100"
                 transform="rotate(-90 60 60)" stroke-dasharray="0 100"/>
       </svg>
-      <div class="ring-copy"><strong id="total">0</strong><span class="muted">步 · </span><span id="percent">0%</span></div>
+      <div class="ring-copy"><strong id="total">0</strong><span class="muted">steps · </span><span id="percent">0%</span></div>
     </div>
     <p id="remaining"></p>
     <form id="record" aria-describedby="record-status">
       <div class="fields">
-        <label>今日總步數<input id="steps" type="number" inputmode="numeric" min="0" max="200000" step="1" placeholder="0"></label>
-        <label>每日目標<input id="goal" type="number" inputmode="numeric" min="1" max="200000" step="1" required></label>
+        <label>Today’s Total<input id="steps" type="number" inputmode="numeric" min="0" max="200000" step="1" placeholder="0"></label>
+        <label>Daily Goal<input id="goal" type="number" inputmode="numeric" min="1" max="200000" step="1" required></label>
       </div>
-      <p id="record-status" role="status">輸入有效數字後自動儲存</p>
+      <p id="record-status" role="status">Changes save automatically</p>
     </form>
   </section>
   <section aria-labelledby="streak-heading">
-    <h2 id="streak-heading">連續簽到 <span id="streak">0</span> 天</h2>
-    <button id="check" type="button" disabled>今日簽到</button>
+    <h2 id="streak-heading">Check-in Streak · <span id="streak">0</span> days</h2>
+    <button id="check" type="button" disabled>Check In</button>
     <p id="check-status" role="status"></p>
   </section>
   <section aria-labelledby="history-heading">
-    <h2 id="history-heading">最近七天</h2>
+    <h2 id="history-heading">Last 7 Days</h2>
     <table>
-      <thead><tr><th scope="col">日期</th><th scope="col">步數</th><th scope="col">簽到</th></tr></thead>
+      <thead><tr><th scope="col">Date</th><th scope="col">Steps</th><th scope="col">Check-in</th></tr></thead>
       <tbody id="history"></tbody>
     </table>
   </section>
-  <footer>步數由你手動輸入，紀錄存於目前的瀏覽器</footer>
+  <footer>Enter steps manually. Records are stored on this device in this app or browser.</footer>
 </main>
 <script>
   const $ = id => document.getElementById(id);
   // Keep v1's key and unpadded date format so existing entries load in place.
   const storageKey = 'daily-step-streak-v1';
-  const hint = '輸入有效數字後自動儲存';
+  const hint = 'Changes save automatically';
   let data = { goal: 6000, days: {} };
   let canReadStorage = true;
   let shownDate;
@@ -125,15 +127,15 @@
       $(statusId).textContent = message;
     } catch {
       unsavedChanges = true;
-      $(statusId).textContent = '瀏覽器無法儲存，這次變更只會保留在目前頁面';
+      $(statusId).textContent = 'Couldn’t save. Changes will last until you close this page.';
     }
     render();
   }
 
   const dateKey = date => [date.getFullYear(), date.getMonth() + 1, date.getDate()].join('-');
-  const dateFormat = new Intl.DateTimeFormat('zh-TW', { month: 'numeric', day: 'numeric', weekday: 'short' });
-  const numberFormat = new Intl.NumberFormat('zh-TW');
-  const percentFormat = new Intl.NumberFormat('zh-TW', { style: 'percent', maximumFractionDigits: 1 });
+  const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'numeric', day: 'numeric', weekday: 'short' });
+  const numberFormat = new Intl.NumberFormat('en-US');
+  const percentFormat = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
   const number = value => numberFormat.format(value);
 
   function dayAtOffset(today, offset) {
@@ -154,18 +156,18 @@
       $('goal').value = data.goal;
     }
     shownDate = current;
-    $('date').textContent = '今日步數 · ' + dateFormat.format(today);
+    $('date').textContent = 'Today · ' + dateFormat.format(today);
     $('total').textContent = number(steps);
     $('percent').textContent = percentFormat.format(ratio);
     $('progress').setAttribute('aria-valuenow', filled);
-    $('progress').setAttribute('aria-valuetext', number(steps) + ' 步，達成 ' + percentFormat.format(ratio));
+    $('progress').setAttribute('aria-valuetext', number(steps) + ' steps, ' + percentFormat.format(ratio));
     $('arc').setAttribute('stroke-dasharray', filled + ' 100');
     $('arc').style.visibility = filled === 0 ? 'hidden' : 'visible';
     $('remaining').textContent = steps >= data.goal
-      ? '已達成 ' + number(data.goal) + ' 步目標'
-      : '距離目標還有 ' + number(data.goal - steps) + ' 步';
+      ? 'Goal reached · ' + number(data.goal) + ' steps'
+      : number(data.goal - steps) + ' steps to go';
     $('check').disabled = Boolean(entry?.checked || steps < data.goal);
-    $('check').textContent = entry?.checked ? '今日已簽到 ✓' : '今日簽到';
+    $('check').textContent = entry?.checked ? 'Checked In ✓' : 'Check In';
 
     let offset = entry?.checked ? 0 : -1;
     let streak = 0;
@@ -178,7 +180,7 @@
       const date = dayAtOffset(today, -index);
       const item = data.days[dateKey(date)];
       const row = document.createElement('tr');
-      for (const value of [dateFormat.format(date), item ? number(item.steps) : '—', item?.checked ? '已簽到' : '—']) {
+      for (const value of [dateFormat.format(date), item ? number(item.steps) : '—', item?.checked ? 'Done' : '—']) {
         row.insertCell().textContent = value;
       }
       return row;
@@ -200,8 +202,8 @@
     const value = input.valueAsNumber;
     if (!input.validity.valid || !Number.isInteger(value)) {
       $('record-status').textContent = input.value === '' && !input.validity.badInput
-        ? '欄位留空時保留上次儲存的數字'
-        : '請輸入 ' + input.min + ' 至 ' + input.max + ' 的整數';
+        ? 'Leaving this field blank keeps the last saved number'
+        : 'Enter a whole number from ' + input.min + ' to ' + input.max;
       return;
     }
     const current = dateKey(today);
@@ -211,7 +213,7 @@
       } else {
         records.days[current] = { checked: false, ...records.days[current], steps: value };
       }
-    }, 'record-status', '已自動儲存');
+    }, 'record-status', 'Saved automatically');
   }
 
   $('record').addEventListener('submit', event => event.preventDefault());
@@ -225,12 +227,12 @@
     save(records => {
       const latest = records.days[current];
       if (latest && latest.steps >= records.goal) latest.checked = true;
-    }, 'check-status', '已更新簽到狀態');
+    }, 'check-status', 'Check-in updated');
   });
 
   refreshStorage();
   render();
-  if (!canReadStorage) $('record-status').textContent = '目前無法讀取瀏覽器中的紀錄';
+  if (!canReadStorage) $('record-status').textContent = 'Saved records couldn’t be loaded';
   setInterval(() => switchDay(new Date()), 1000);
   window.addEventListener('focus', () => switchDay(new Date()));
   window.addEventListener('pageshow', () => switchDay(new Date()));
