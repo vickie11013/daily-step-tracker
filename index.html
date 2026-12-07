@@ -1,94 +1,247 @@
 <!doctype html>
 <html lang="zh-Hant">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f3fc">
 <title>每日步步</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f1f6ef;color:#182a22;font:1rem/1.55 system-ui,sans-serif}main{max-width:38rem;margin:auto;padding:2.5rem 1rem}h1{font-size:clamp(2.5rem,9vw,4rem);letter-spacing:-.05em;margin:0}h2{margin:0 0 .8rem}p{margin:.4rem 0}section{background:white;border:1px solid #dce5d9;border-radius:1.4rem;padding:1.3rem;margin-top:1rem}.today{background:#caf49b}strong{font-size:2rem}label{display:block;font-weight:650}input,button{font:inherit;border-radius:.7rem;padding:.55rem .8rem;border:1px solid #66776a}input{width:100%;margin:.25rem 0 .5rem}button{background:#203d2d;color:white;cursor:pointer}button:disabled{opacity:.65;cursor:default}progress{width:100%;accent-color:#245b36}.row{display:flex;gap:.8rem}.row>*{flex:1;min-width:0}table{width:100%;text-align:left;border-collapse:collapse}td,th{padding:.4rem;border-bottom:1px solid #dce5d9}footer{margin-top:1rem;color:#40574a}small{font-size:.9rem}
+  :root {
+    color-scheme: light;
+    --ink: #29203b;
+    --muted: #615671;
+    --accent: #6545a2;
+    --track: #e8dff5;
+    --line: #e7dff1;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f3fc; color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+  main { max-width: 36rem; margin: auto; padding: clamp(1.25rem, 5vw, 2.75rem) 1rem 2rem; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
+  h1 { margin: 0; font-size: clamp(1.75rem, 7vw, 2.5rem); letter-spacing: -.04em; }
+  h2 { font-size: 1.125rem; margin: 0 0 .75rem; }
+  p { margin: .5rem 0; }
+  section { margin-top: 1rem; padding: clamp(1rem, 4vw, 1.5rem); background: #fff; border: 1px solid var(--line); border-radius: 1.25rem; }
+  .today { text-align: center; background: linear-gradient(#f0e8fc, #fff 85%); }
+  .ring { display: grid; place-items: center; position: relative; width: min(100%, 12rem); aspect-ratio: 1; margin: 1rem auto; }
+  .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ring circle { fill: none; stroke: var(--track); stroke-width: 8; }
+  .ring .fill { stroke: var(--accent); stroke-linecap: round; }
+  .ring-copy { position: relative; font-variant-numeric: tabular-nums; }
+  #total { display: block; font-size: 2.25rem; line-height: 1.15; letter-spacing: -.045em; }
+  #percent { color: var(--accent); font-weight: 700; }
+  .muted, footer, #record-status, #check-status { color: var(--muted); font-size: .875rem; }
+  form { text-align: left; margin-top: 1.25rem; }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  label { display: block; font-weight: 650; }
+  input, button { font: inherit; min-height: 44px; border-radius: .7rem; }
+  input { display: block; width: 100%; margin-top: .35rem; padding: .55rem .65rem; border: 1px solid #a99abd; background: #fff; color: var(--ink); }
+  button { border: 0; padding: .55rem 1rem; background: var(--accent); color: #fff; cursor: pointer; font-weight: 650; }
+  button:disabled { background: #eee7f7; color: #615671; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  #record-status, #check-status:not(:empty) { margin-bottom: 0; }
+  #check-status:empty { display: none; }
+  table { width: 100%; text-align: left; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td, th { padding: .65rem .2rem; border-bottom: 1px solid var(--line); }
+  td:nth-child(2), th:nth-child(2) { text-align: right; }
+  td:last-child, th:last-child { text-align: right; }
+  tbody tr:last-child td { border-bottom: 0; }
+  footer { margin-top: 1rem; text-align: center; }
 </style>
+</head>
+<body>
 <main>
-<header><h1>每日步步</h1><p>記下今天走了多少步，達標後簽到。</p></header>
-<section class="today">
-<h2 id="date">今日步數</h2>
-<strong id="total">0</strong> 步
-<progress id="bar" aria-label="步數達成率" max="6000" value="0"></progress>
-<p id="remaining"></p>
-<form id="record">
-<div class="row"><label>今日步數<input id="steps" type="number" inputmode="numeric" min="0" max="200000" required></label><label>每日目標<input id="goal" type="number" inputmode="numeric" min="1" max="200000" required></label></div>
-<button>儲存步數與目標</button>
-</form>
-</section>
-<section>
-<h2>連續簽到 <span id="streak">0</span> 天</h2>
-<button id="check" type="button">今日簽到</button>
-<p id="status" role="status"></p>
-</section>
-<section><h2>最近七天</h2><table><thead><tr><th scope="col">日期</th><th scope="col">步數</th><th scope="col">簽到</th></tr></thead><tbody id="history"></tbody></table></section>
-<footer><small>步數由你手動輸入。紀錄只存於目前的瀏覽器。</small></footer>
+  <header><h1>每日步步</h1><span class="muted">v2.0</span></header>
+  <section class="today" aria-labelledby="date">
+    <h2 id="date">今日步數</h2>
+    <div class="ring" id="progress" role="progressbar" aria-label="步數達成率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="53"/>
+        <circle class="fill" id="arc" cx="60" cy="60" r="53" pathLength="100"
+                transform="rotate(-90 60 60)" stroke-dasharray="0 100"/>
+      </svg>
+      <div class="ring-copy"><strong id="total">0</strong><span class="muted">步 · </span><span id="percent">0%</span></div>
+    </div>
+    <p id="remaining"></p>
+    <form id="record" aria-describedby="record-status">
+      <div class="fields">
+        <label>今日總步數<input id="steps" type="number" inputmode="numeric" min="0" max="200000" step="1" placeholder="0"></label>
+        <label>每日目標<input id="goal" type="number" inputmode="numeric" min="1" max="200000" step="1" required></label>
+      </div>
+      <p id="record-status" role="status">輸入有效數字後自動儲存</p>
+    </form>
+  </section>
+  <section aria-labelledby="streak-heading">
+    <h2 id="streak-heading">連續簽到 <span id="streak">0</span> 天</h2>
+    <button id="check" type="button" disabled>今日簽到</button>
+    <p id="check-status" role="status"></p>
+  </section>
+  <section aria-labelledby="history-heading">
+    <h2 id="history-heading">最近七天</h2>
+    <table>
+      <thead><tr><th scope="col">日期</th><th scope="col">步數</th><th scope="col">簽到</th></tr></thead>
+      <tbody id="history"></tbody>
+    </table>
+  </section>
+  <footer>步數由你手動輸入，紀錄存於目前的瀏覽器</footer>
 </main>
 <script>
-const $ = id => document.getElementById(id);
-const storageKey = 'daily-step-streak-v1';
-let data = {goal: 6000, days: {}};
-try { data = JSON.parse(localStorage.getItem(storageKey)) ?? data; } catch {}
-const localDate = (offset = 0) => {
-  const d = new Date();
-  d.setHours(12, 0, 0, 0);
-  d.setDate(d.getDate() + offset);
-  return d;
-};
-const key = d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-');
-const formatDate = d => new Intl.DateTimeFormat('zh-TW', {month:'numeric', day:'numeric', weekday:'short'}).format(d);
-const number = n => n.toLocaleString('zh-TW');
-let shown;
-function save(message) {
-  try { localStorage.setItem(storageKey, JSON.stringify(data)); $('status').textContent = message; }
-  catch { $('status').textContent = '瀏覽器無法保存紀錄，本次輸入只會保留到關閉頁面。'; }
-  render(true);
-}
-function render(updateInputs = false) {
-  const today = localDate();
-  const current = key(today);
-  const entry = data.days[current];
-  const steps = entry?.steps ?? 0;
-  if (updateInputs || shown !== current) {
-    $('steps').value = entry?.steps ?? '';
-    $('goal').value = data.goal;
+  const $ = id => document.getElementById(id);
+  // Keep v1's key and unpadded date format so existing entries load in place.
+  const storageKey = 'daily-step-streak-v1';
+  const hint = '輸入有效數字後自動儲存';
+  let data = { goal: 6000, days: {} };
+  let canReadStorage = true;
+  let shownDate;
+  let unsavedChanges = false;
+
+  function readStorage() {
+    const raw = localStorage.getItem(storageKey);
+    if (raw === null) return { goal: 6000, days: {} };
+    const saved = JSON.parse(raw);
+    if (!Number.isInteger(saved?.goal) || saved.goal < 1 || saved.goal > 200000 ||
+        !saved.days || typeof saved.days !== 'object' || Array.isArray(saved.days)) {
+      throw new Error('Invalid stored records');
+    }
+    return saved;
   }
-  shown = current;
-  $('date').textContent = '今日步數 · ' + formatDate(today);
-  $('total').textContent = number(steps);
-  $('bar').max = data.goal;
-  $('bar').value = Math.min(steps, data.goal);
-  $('remaining').textContent = steps >= data.goal ? '今日目標已達成' : '距離目標還有 ' + number(data.goal - steps) + ' 步';
-  $('check').disabled = Boolean(entry?.checked || steps < data.goal);
-  $('check').textContent = entry?.checked ? '今日已簽到 ✓' : '今日簽到';
-  let offset = entry?.checked ? 0 : -1;
-  let streak = 0;
-  while (data.days[key(localDate(offset))]?.checked) { streak++; offset--; }
-  $('streak').textContent = streak;
-  $('history').replaceChildren(...Array.from({length:7}, (_, i) => {
-    const d = localDate(-i), item = data.days[key(d)];
-    const tr = document.createElement('tr');
-    for (const value of [formatDate(d), item ? number(item.steps) : '—', item?.checked ? '已簽到' : '—']) tr.insertCell().textContent = value;
-    return tr;
-  }));
-}
-$('record').addEventListener('submit', e => {
-  e.preventDefault();
-  const today = key(localDate());
-  if (shown !== today) { render(true); $('status').textContent = '已跨日，請輸入今天的步數。'; return; }
-  data.goal = $('goal').valueAsNumber;
-  data.days[today] = {steps:$('steps').valueAsNumber, checked:data.days[today]?.checked ?? false};
-  save('已儲存');
-});
-$('check').addEventListener('click', () => {
-  const entry = data.days[key(localDate())];
-  if (!entry || entry.checked || entry.steps < data.goal) { render(); return; }
-  entry.checked = true;
-  save('今天已完成簽到');
-});
-render(true);
-setInterval(() => { if (shown !== key(localDate())) render(true); }, 15000);
+
+  function refreshStorage() {
+    try {
+      data = readStorage();
+      canReadStorage = true;
+    } catch {
+      canReadStorage = false;
+    }
+  }
+
+  function save(update, statusId, message) {
+    if (!unsavedChanges) refreshStorage();
+    update(data);
+    try {
+      if (!canReadStorage) throw new Error('Stored records could not be read');
+      localStorage.setItem(storageKey, JSON.stringify(data));
+      unsavedChanges = false;
+      $(statusId).textContent = message;
+    } catch {
+      unsavedChanges = true;
+      $(statusId).textContent = '瀏覽器無法儲存，這次變更只會保留在目前頁面';
+    }
+    render();
+  }
+
+  const dateKey = date => [date.getFullYear(), date.getMonth() + 1, date.getDate()].join('-');
+  const dateFormat = new Intl.DateTimeFormat('zh-TW', { month: 'numeric', day: 'numeric', weekday: 'short' });
+  const numberFormat = new Intl.NumberFormat('zh-TW');
+  const percentFormat = new Intl.NumberFormat('zh-TW', { style: 'percent', maximumFractionDigits: 1 });
+  const number = value => numberFormat.format(value);
+
+  function dayAtOffset(today, offset) {
+    const day = new Date(today);
+    day.setHours(12, 0, 0, 0);
+    day.setDate(day.getDate() + offset);
+    return day;
+  }
+
+  function render(today = new Date(), resetInputs = false) {
+    const current = dateKey(today);
+    const entry = data.days[current];
+    const steps = entry?.steps ?? 0;
+    const ratio = steps / data.goal;
+    const filled = Math.min(100, ratio * 100);
+    if (resetInputs || current !== shownDate) {
+      $('steps').value = entry?.steps ?? '';
+      $('goal').value = data.goal;
+    }
+    shownDate = current;
+    $('date').textContent = '今日步數 · ' + dateFormat.format(today);
+    $('total').textContent = number(steps);
+    $('percent').textContent = percentFormat.format(ratio);
+    $('progress').setAttribute('aria-valuenow', filled);
+    $('progress').setAttribute('aria-valuetext', number(steps) + ' 步，達成 ' + percentFormat.format(ratio));
+    $('arc').setAttribute('stroke-dasharray', filled + ' 100');
+    $('arc').style.visibility = filled === 0 ? 'hidden' : 'visible';
+    $('remaining').textContent = steps >= data.goal
+      ? '已達成 ' + number(data.goal) + ' 步目標'
+      : '距離目標還有 ' + number(data.goal - steps) + ' 步';
+    $('check').disabled = Boolean(entry?.checked || steps < data.goal);
+    $('check').textContent = entry?.checked ? '今日已簽到 ✓' : '今日簽到';
+
+    let offset = entry?.checked ? 0 : -1;
+    let streak = 0;
+    while (data.days[dateKey(dayAtOffset(today, offset))]?.checked) {
+      streak++;
+      offset--;
+    }
+    $('streak').textContent = streak;
+    $('history').replaceChildren(...Array.from({ length: 7 }, (_, index) => {
+      const date = dayAtOffset(today, -index);
+      const item = data.days[dateKey(date)];
+      const row = document.createElement('tr');
+      for (const value of [dateFormat.format(date), item ? number(item.steps) : '—', item?.checked ? '已簽到' : '—']) {
+        row.insertCell().textContent = value;
+      }
+      return row;
+    }));
+  }
+
+  function switchDay(today) {
+    if (dateKey(today) === shownDate) return false;
+    render(today);
+    $('record-status').textContent = hint;
+    $('check-status').textContent = '';
+    return true;
+  }
+
+  function saveInput(event) {
+    const today = new Date();
+    if (switchDay(today)) return;
+    const input = event.currentTarget;
+    const value = input.valueAsNumber;
+    if (!input.validity.valid || !Number.isInteger(value)) {
+      $('record-status').textContent = input.value === '' && !input.validity.badInput
+        ? '欄位留空時保留上次儲存的數字'
+        : '請輸入 ' + input.min + ' 至 ' + input.max + ' 的整數';
+      return;
+    }
+    const current = dateKey(today);
+    save(records => {
+      if (input.id === 'goal') {
+        records.goal = value;
+      } else {
+        records.days[current] = { checked: false, ...records.days[current], steps: value };
+      }
+    }, 'record-status', '已自動儲存');
+  }
+
+  $('record').addEventListener('submit', event => event.preventDefault());
+  for (const field of [$('steps'), $('goal')]) field.addEventListener('input', saveInput);
+  $('check').addEventListener('click', () => {
+    const today = new Date();
+    if (switchDay(today)) return;
+    const current = dateKey(today);
+    const entry = data.days[current];
+    if (!entry || entry.checked || entry.steps < data.goal) return;
+    save(records => {
+      const latest = records.days[current];
+      if (latest && latest.steps >= records.goal) latest.checked = true;
+    }, 'check-status', '已更新簽到狀態');
+  });
+
+  refreshStorage();
+  render();
+  if (!canReadStorage) $('record-status').textContent = '目前無法讀取瀏覽器中的紀錄';
+  setInterval(() => switchDay(new Date()), 1000);
+  window.addEventListener('focus', () => switchDay(new Date()));
+  window.addEventListener('pageshow', () => switchDay(new Date()));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) switchDay(new Date());
+  });
+  window.addEventListener('storage', event => {
+    if (unsavedChanges || (event.key !== storageKey && event.key !== null)) return;
+    refreshStorage();
+    render(new Date(), true);
+  });
 </script>
+</body>
 </html>
